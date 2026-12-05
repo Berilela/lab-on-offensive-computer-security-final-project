@@ -1,0 +1,2 @@
+class dummyClassSSL:
+    pass
