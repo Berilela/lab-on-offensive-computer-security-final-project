@@ -1,0 +1,6 @@
+.:53 {
+    errors
+    hosts {
+        172.29.80.3 web.server.test
+    }
+}

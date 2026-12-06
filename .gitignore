@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# folder for self-signed certificate and private key
+/test-environment/certs/
