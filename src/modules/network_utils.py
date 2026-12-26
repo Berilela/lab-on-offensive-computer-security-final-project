@@ -15,10 +15,13 @@ class dummyClassNetUtil(tk.Frame):
     @staticmethod
     def getOwnIP(interface):
         try:
-            return get_if_addr(interface)
+            ip = get_if_addr(interface)
         except OSError:
             return None
-
+        if ip == "0.0.0.0":
+            return None
+        return ip
+    
     # broadcasts one ARP packet for one IP adress, and returns the MAC address of that IP adress, If no returns None.
     @staticmethod
     def broadcastARP(IP, interface):
@@ -121,12 +124,15 @@ class dummyClassNetUtil(tk.Frame):
     @staticmethod
     def matchIPandMAC(interface):
         list_IP_network = dummyClassNetUtil.calculateIP(interface)
+        if not list_IP_network:
+            return pd.DataFrame(columns=['IP', 'MAC'])
+
+        ans, unans = srp(Ether(dst="ff:ff:ff:ff:ff:ff")/ARP(pdst=list_IP_network), iface=interface, timeout=2, verbose=False)
+
+        ip_to_mac = {}
+        for s, r in ans:
+            ip_to_mac[r[ARP].psrc] = r[ARP].hwsrc
+
         df_list_MAC_IP = pd.DataFrame(list_IP_network, columns=['IP'])
-
-        MAC_address_list = []
-        for i in list_IP_network:
-            MAC_address = dummyClassNetUtil.broadcastARP(i, interface)  
-            MAC_address_list.append(MAC_address)
-
-        df_list_MAC_IP['MAC'] = MAC_address_list 
-        return df_list_MAC_IP    
+        df_list_MAC_IP['MAC'] = [ip_to_mac.get(IP) for IP in list_IP_network]
+        return df_list_MAC_IP
