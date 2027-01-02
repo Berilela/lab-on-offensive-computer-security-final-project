@@ -136,3 +136,45 @@ class dummyClassNetUtil(tk.Frame):
         df_list_MAC_IP = pd.DataFrame(list_IP_network, columns=['IP'])
         df_list_MAC_IP['MAC'] = [ip_to_mac.get(IP) for IP in list_IP_network]
         return df_list_MAC_IP
+
+    # Returns the interface of a given IP
+    @staticmethod
+    def getInterfaceForIP(ip):
+        if not dummyClassNetUtil.validateIP(ip):
+            return None
+
+        interface, source_ip, gateway = conf.route.route(ip)
+        if not interface or interface == "lo":
+            return None
+
+        return interface
+
+    # Returns the IPv4 network for a given interface
+    @staticmethod
+    def getNetwork(interface):
+        if interface == "lo":
+            return None
+
+        try:
+            all_interfaces = psutil.net_if_addrs()
+        except OSError:
+            return None
+
+        if interface not in all_interfaces:
+            return None
+
+        for address in all_interfaces[interface]:
+            if address.family == socket.AF_INET:
+                ip = address.address
+                netmask = address.netmask
+                if not ip or not netmask or ip == "0.0.0.0":
+                    continue
+
+                try:
+                    network = ipaddress.IPv4Network(f"{ip}/{netmask}", strict=False)
+                except ValueError:
+                    continue
+
+                return network
+
+        return None
